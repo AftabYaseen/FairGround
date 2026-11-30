@@ -29,6 +29,11 @@ export function toE164(input: string): string | null {
   return null;
 }
 
+/** True for a +1 number in valid NANP shape (area code and exchange start with 2 to 9). */
+export function isUsPhone(e164: string): boolean {
+  return /^\+1[2-9]\d{2}[2-9]\d{6}$/.test(e164);
+}
+
 export function maskPhone(e164: string | null | undefined): string {
   if (!e164) return "";
   const last4 = e164.slice(-4);

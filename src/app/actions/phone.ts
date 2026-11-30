@@ -10,7 +10,9 @@ import { hitRateLimit } from "@/lib/rate-limit";
 import { getRequestMeta } from "@/lib/request-meta";
 import { safeNext } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkPhoneVerification, phoneBypassAllowed, startPhoneVerification } from "@/lib/twilio";
+import { checkPhoneVerification, isUsPhone, phoneBypassAllowed, startPhoneVerification } from "@/lib/twilio";
+
+const US_ONLY_MESSAGE = "We can only verify US phone numbers. Enter a US mobile number, for example (303) 555-0142.";
 
 async function phoneTakenByOther(phone: string, userId: string): Promise<boolean> {
   const admin = createAdminClient();
@@ -34,6 +36,9 @@ export async function sendPhoneCode(_prev: FormState, formData: FormData): Promi
   const phone = toE164(String(formData.get("phone") ?? ""));
   if (!phone) {
     return { error: "Enter a valid phone number.", fieldErrors: { phone: ["Enter a valid phone number."] } };
+  }
+  if (!isUsPhone(phone)) {
+    return { error: US_ONLY_MESSAGE, fieldErrors: { phone: [US_ONLY_MESSAGE] }, values: { phone } };
   }
 
   const { ip } = await getRequestMeta();
@@ -81,6 +86,9 @@ export async function sendPhoneCode(_prev: FormState, formData: FormData): Promi
     if (result.reason === "not_configured") {
       console.error("[phone] Twilio is not configured and the dev bypass is off.");
       return { error: "Phone verification is not available right now. Please try again later." };
+    }
+    if (result.reason === "not_us") {
+      return { error: US_ONLY_MESSAGE, fieldErrors: { phone: [US_ONLY_MESSAGE] }, values: { phone } };
     }
     return { error: "We could not send a code to that number. Check it and try again." };
   }

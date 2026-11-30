@@ -24,7 +24,7 @@ export function PhoneVerifyForm({ phone, next, devBypass }: { phone: string; nex
 
       <form action={sendAction} className="space-y-4" noValidate>
         {sendState.error ? <Alert tone="danger">{sendState.error}</Alert> : null}
-        <Field label="Mobile phone" htmlFor="phone" error={sendState.fieldErrors?.phone}>
+        <Field label="Mobile phone" htmlFor="phone" error={sendState.fieldErrors?.phone} hint="US numbers only.">
           <Input id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={currentPhone} required />
         </Field>
         <SubmitButton variant={codeSent ? "secondary" : "primary"} className="w-full" pendingText="Sending code">

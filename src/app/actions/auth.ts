@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { siteUrl } from "@/lib/env";
 import { formValues, type FormState } from "@/lib/form-state";
-import { toE164 } from "@/lib/format";
+import { isUsPhone, toE164 } from "@/lib/format";
 import { emailField } from "@/lib/validation";
 import { postLoginPath } from "@/lib/post-login";
 import { hitRateLimit } from "@/lib/rate-limit";
@@ -26,7 +26,7 @@ const signUpSchema = z.object({
     .transform((v, ctx) => {
       const e164 = toE164(v);
       if (!e164) {
-        ctx.addIssue({ code: "custom", message: "Enter a valid phone number, for example (555) 123-4567." });
+        ctx.addIssue({ code: "custom", message: "Enter a valid phone number, for example (303) 555-0142." });
         return z.NEVER;
       }
       return e164;
@@ -58,6 +58,11 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 
   // One account per phone number, for clients only. Providers may share a business line.
   if (input.role === "client") {
+    // Clients verify by SMS, and the Verify service only sends to US numbers.
+    if (!isUsPhone(input.phone)) {
+      const msg = "We can only verify US phone numbers. Enter a US mobile number, for example (303) 555-0142.";
+      return { error: msg, fieldErrors: { phone: [msg] }, values };
+    }
     try {
     const admin = createAdminClient();
     const { data: taken } = await admin

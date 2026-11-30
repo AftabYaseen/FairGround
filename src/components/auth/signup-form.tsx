@@ -68,9 +68,9 @@ export function SignupForm({ defaultRole }: { defaultRole?: "provider" | "client
         label={role === "provider" ? "Business phone" : "Mobile phone"}
         htmlFor="phone"
         error={fe.phone}
-        hint={role === "provider" ? "Your main business number." : "We verify it with a text message. One account per number."}
+        hint={role === "provider" ? "Your main business number." : "US numbers only. We verify it with a text message. One account per number."}
       >
-        <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="(555) 123-4567" defaultValue={v.phone} aria-invalid={Boolean(fe.phone)} required />
+        <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="(303) 555-0142" defaultValue={v.phone} aria-invalid={Boolean(fe.phone)} required />
       </Field>
       <Field label="Password" htmlFor="password" error={fe.password} hint="At least 8 characters.">
         <Input id="password" name="password" type="password" autoComplete="new-password" aria-invalid={Boolean(fe.password)} required />

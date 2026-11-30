@@ -44,8 +44,9 @@ NEXT_PUBLIC_SITE_URL=                   # http://localhost:3000 locally, Vercel 
 RESEND_API_KEY=                         # optional until Phase 5
 EMAIL_FROM=                             # e.g. FairGround <no-reply@...>
 TWILIO_ACCOUNT_SID=                     # optional until Phase 2 phone step
-TWILIO_AUTH_TOKEN=
-TWILIO_VERIFY_SERVICE_SID=
+TWILIO_API_KEY_SID=                     # API key auth: twilio(apiKeySid, apiKeySecret, { accountSid }). No Auth Token.
+TWILIO_API_KEY_SECRET=
+TWILIO_VERIFY_SERVICE_SID=              # Verify service allows US numbers only
 ALLOW_UNVERIFIED_PHONE=true             # DEV ONLY: skips SMS when Twilio keys are missing
 ```
 Create `.env.example` with these names and no values. Never commit real values. `.env.local` and `.mcp.json` must stay in `.gitignore`.

@@ -1,21 +1,44 @@
 import "server-only";
+import twilio from "twilio";
+import { isUsPhone } from "@/lib/format";
 
 /**
- * Twilio Verify over its REST API (no SDK needed).
- * If keys are missing, callers get { ok: false, reason: "not_configured" } and decide
+ * Twilio Verify, authenticated with an API key (not the account Auth Token):
+ *   twilio(TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, { accountSid: TWILIO_ACCOUNT_SID })
+ * If any key is missing, callers get { ok: false, reason: "not_configured" } and decide
  * whether the dev bypass (ALLOW_UNVERIFIED_PHONE=true) applies.
+ *
+ * The FairGround Verify service only sends to US numbers. Callers should check
+ * isUsPhone() first; Twilio's geo-permission errors also map to "not_us".
  */
 
 type VerifyResult =
   | { ok: true; status: string }
-  | { ok: false; reason: "not_configured" | "invalid_code" | "provider_error"; message?: string };
+  | { ok: false; reason: "not_configured" | "invalid_code" | "not_us" | "provider_error"; message?: string };
+
+type TwilioClient = ReturnType<typeof twilio>;
+
+// Twilio error codes that mean "this number cannot be reached by this service".
+const GEO_ERROR_CODES = new Set([21408, 21612, 60205, 60410, 60605]);
 
 function config() {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
+  const apiKeySid = process.env.TWILIO_API_KEY_SID;
+  const apiKeySecret = process.env.TWILIO_API_KEY_SECRET;
+  const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const service = process.env.TWILIO_VERIFY_SERVICE_SID;
-  if (!sid || !token || !service) return null;
-  return { sid, token, service };
+  if (!apiKeySid || !apiKeySecret || !accountSid || !service) return null;
+  return { apiKeySid, apiKeySecret, accountSid, service };
+}
+
+let cached: { client: TwilioClient; service: string } | null = null;
+
+function verifyService() {
+  const c = config();
+  if (!c) return null;
+  if (!cached) {
+    cached = { client: twilio(c.apiKeySid, c.apiKeySecret, { accountSid: c.accountSid }), service: c.service };
+  }
+  return cached.client.verify.v2.services(cached.service);
 }
 
 export function isTwilioConfigured(): boolean {
@@ -26,50 +49,46 @@ export function phoneBypassAllowed(): boolean {
   return process.env.ALLOW_UNVERIFIED_PHONE === "true" && !isTwilioConfigured();
 }
 
-async function call(path: string, body: Record<string, string>): Promise<Response | null> {
-  const c = config();
-  if (!c) return null;
-  return fetch(`https://verify.twilio.com/v2/Services/${c.service}/${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${c.sid}:${c.token}`).toString("base64")}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams(body),
-    cache: "no-store",
-  });
+export { isUsPhone };
+
+function errorInfo(err: unknown): { status?: number; code?: number; message?: string } {
+  if (err && typeof err === "object") {
+    const e = err as { status?: unknown; code?: unknown; message?: unknown };
+    return {
+      status: typeof e.status === "number" ? e.status : undefined,
+      code: typeof e.code === "number" ? e.code : undefined,
+      message: typeof e.message === "string" ? e.message : undefined,
+    };
+  }
+  return {};
 }
 
 export async function startPhoneVerification(phoneE164: string): Promise<VerifyResult> {
+  if (!isUsPhone(phoneE164)) return { ok: false, reason: "not_us" };
+  const svc = verifyService();
+  if (!svc) return { ok: false, reason: "not_configured" };
   try {
-    const res = await call("Verifications", { To: phoneE164, Channel: "sms" });
-    if (!res) return { ok: false, reason: "not_configured" };
-    const json = (await res.json().catch(() => ({}))) as { status?: string; message?: string };
-    if (!res.ok) {
-      console.error("[twilio] start verification failed:", res.status, json.message);
-      return { ok: false, reason: "provider_error", message: json.message };
-    }
-    return { ok: true, status: json.status ?? "pending" };
+    const v = await svc.verifications.create({ to: phoneE164, channel: "sms" });
+    return { ok: true, status: v.status ?? "pending" };
   } catch (err) {
-    console.error("[twilio] start verification error:", err);
-    return { ok: false, reason: "provider_error" };
+    const info = errorInfo(err);
+    if (info.code && GEO_ERROR_CODES.has(info.code)) return { ok: false, reason: "not_us", message: info.message };
+    console.error("[twilio] start verification failed:", info.status, info.code, info.message);
+    return { ok: false, reason: "provider_error", message: info.message };
   }
 }
 
 export async function checkPhoneVerification(phoneE164: string, code: string): Promise<VerifyResult> {
+  const svc = verifyService();
+  if (!svc) return { ok: false, reason: "not_configured" };
   try {
-    const res = await call("VerificationCheck", { To: phoneE164, Code: code });
-    if (!res) return { ok: false, reason: "not_configured" };
-    const json = (await res.json().catch(() => ({}))) as { status?: string; message?: string };
-    if (!res.ok) {
-      // 404 means the verification expired or was already used.
-      if (res.status === 404) return { ok: false, reason: "invalid_code" };
-      console.error("[twilio] verification check failed:", res.status, json.message);
-      return { ok: false, reason: "provider_error", message: json.message };
-    }
-    return json.status === "approved" ? { ok: true, status: "approved" } : { ok: false, reason: "invalid_code" };
+    const check = await svc.verificationChecks.create({ to: phoneE164, code });
+    return check.status === "approved" ? { ok: true, status: "approved" } : { ok: false, reason: "invalid_code" };
   } catch (err) {
-    console.error("[twilio] verification check error:", err);
-    return { ok: false, reason: "provider_error" };
+    const info = errorInfo(err);
+    // 404 means the verification expired, was already used, or never existed.
+    if (info.status === 404) return { ok: false, reason: "invalid_code" };
+    console.error("[twilio] verification check failed:", info.status, info.code, info.message);
+    return { ok: false, reason: "provider_error", message: info.message };
   }
 }

@@ -3,6 +3,9 @@
 **Status: Phases 1 to 5 are complete. Phase 6 (billing, Authorize.net) is built and tested up to the payment processor. A live sandbox test is waiting on sandbox keys.**
 
 ## Decision log
+- **2026-11-30: Twilio uses an API key, not the Auth Token.** `src/lib/twilio.ts` now uses the official `twilio` SDK as `twilio(TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, { accountSid: TWILIO_ACCOUNT_SID })` with `TWILIO_VERIFY_SERVICE_SID`. `TWILIO_AUTH_TOKEN` is no longer read anywhere. If any of the four keys is missing, the graceful skip and the dev bypass work as before.
+  - The Verify service only allows US numbers. Clients with a non-US number get a clear message at sign-up and on `/verify-phone` ("We can only verify US phone numbers..."), checked before any SMS is sent. Twilio's geo-permission errors map to the same message. Providers' business phones are not restricted, since they are never verified.
+  - Tested: the API key authenticates and reads the FairGround Verify service (no SMS sent). With all four keys in `.env.local`, local sign-ups now get real SMS codes; the dev bypass only applies when a key is missing.
 - **2026-11-23: Phone verification is for clients only** (confirmed by Deirdre).
   - Providers enter a business phone at sign-up, but no SMS code is sent and nothing sends them to `/verify-phone`. That covers login, the email callback, onboarding, dashboard guards, the proxy and the account page. `/verify-phone` is now a client-only route.
   - Onboarding prefills the public phone with that business number.
@@ -106,7 +109,7 @@ These are dashboard or configuration steps that cannot be done from code or MCP:
 3. **Supabase Auth, SMTP**: set up custom SMTP (Resend offers SMTP). The built-in sender only reaches your own team's addresses.
 4. **Supabase Auth, password security**: turn on leaked password protection. This is the only remaining advisor warning.
 5. **Resend**: verify your sending domain, then set `RESEND_API_KEY` and `EMAIL_FROM`. Until then emails are logged as `skipped` in `notifications_log` and nothing breaks.
-6. **Twilio Verify**: create a Verify service and set the three `TWILIO_*` keys.
+6. **Twilio Verify**: set `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `TWILIO_VERIFY_SERVICE_SID` in Vercel. The Auth Token is not used.
 7. **First admin**: sign up normally, then run `update profiles set role = 'admin' where email = '...';` in the SQL editor.
 
 ## Phase 5: Provider inbox, cap and notifications (done)
@@ -278,7 +281,7 @@ Automated checks against the live project (temporary data, deleted afterwards):
 - **Email verification**: Supabase Auth sends the confirmation link. `/auth/callback` handles both the PKCE `code` flow and the `token_hash` flow. The response does not reveal whether an email already exists.
 - **Log in / log out**: login is rate limited to 20 per 15 minutes per IP. An unconfirmed email gets a "send the link again" option.
 - **Password reset**: `/forgot-password` sends the email, and `/auth/callback` then routes to `/reset-password`.
-- **Phone verification** (`/verify-phone`): Twilio Verify through its REST API (`src/lib/twilio.ts`).
+- **Phone verification** (`/verify-phone`): Twilio Verify (`src/lib/twilio.ts`; API key auth since 2026-11-30, see the decision log).
   - Rate limits: 5 SMS per hour per user and per number, 10 per IP, and 10 code checks per 15 minutes.
   - Verification is written with the server-only admin client, because users cannot set `phone_verified_at` themselves.
   - Re-using a number that another account has verified is refused and logged as a `multi_account` abuse flag.
