@@ -3,6 +3,15 @@
 **Status: Phases 1 to 5 are complete. Phase 6 (billing, Authorize.net) is built and tested up to the payment processor. A live sandbox test is waiting on sandbox keys.**
 
 ## Decision log
+- **2026-11-30: One Authorize.net merchant account, shared with Coupersville and At The Roc.** FairGround must never act on the other apps' data.
+  - **Webhook** (`/api/webhooks/authnet`): an event is processed only if its subscription is in our `billing_accounts` (and its customer profile too, when the payload names one). Payment events are looked up after the 200 is sent, and must belong to one of our ARB subscriptions. Anything else gets a plain 200, is **not** stored in `billing_events`, changes nothing, and is logged only with `console.debug`. Event types we don't handle are ignored the same way.
+  - **Daily status check**: it only asks Authorize.net about subscription ids from our own table, and never lists the account's subscriptions or transactions. `recordSubscriptionPayment` and `markSubscriptionStatus` return quietly (debug log) for any id that isn't ours.
+  - **FG- prefix everywhere**: invoice numbers were already `FG-001001` onwards, and a one-off charge now refuses to run without an `FG-` invoice number. ARB subscription names are `FG-Founding: <business>` or `FG-Standard: <business>`, and every ARB charge carries the order number `FG-ARB-<provider>`. CIM customer ids are `FG-<17 hex>`, with the description "FairGround: <business>". A webhook payment whose invoice number has another prefix is dropped without any API call.
+  - **Duplicate customer profile (E00039)**: the existing profile is reused only after confirming its `merchantCustomerId` is ours. Otherwise the sign-up stops with "please contact us".
+  - **Tested** against a local production build with a test signature key:
+    - A foreign subscription, our subscription id with a foreign customer profile, a non-FG payment, a payment that failed lookup, and an unhandled event type: each got a 200, stored 0 rows, and left the provider unchanged.
+    - Our own suspension event: logged once, provider set to `past_due` and paused (`billing`). Its retry came back as `duplicate`.
+    - Test data was deleted afterwards.
 - **2026-11-30: Twilio uses an API key, not the Auth Token.** `src/lib/twilio.ts` now uses the official `twilio` SDK as `twilio(TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, { accountSid: TWILIO_ACCOUNT_SID })` with `TWILIO_VERIFY_SERVICE_SID`. `TWILIO_AUTH_TOKEN` is no longer read anywhere. If any of the four keys is missing, the graceful skip and the dev bypass work as before.
   - The Verify service only allows US numbers. Clients with a non-US number get a clear message at sign-up and on `/verify-phone` ("We can only verify US phone numbers..."), checked before any SMS is sent. Twilio's geo-permission errors map to the same message. Providers' business phones are not restricted, since they are never verified.
   - Tested: the API key authenticates and reads the FairGround Verify service (no SMS sent). With all four keys in `.env.local`, local sign-ups now get real SMS codes; the dev bypass only applies when a key is missing.
@@ -74,6 +83,7 @@ Until you turn it on, nothing changes for existing providers.
 | Webhook: no signature / wrong / tampered body | 401 / 401 / 401 |
 | Webhook: valid signature (`sha512=` uppercase, and bare lowercase) | 200, logged and processed after the response |
 | Webhook: same notification twice | 200 `duplicate: true`, logged once |
+| Webhook: another app's events on the shared account | 200, not stored, nothing changed (see decision log 2026-11-30) |
 | Billing cron without keys / without secret | `skipped`; 401 |
 | Billing page without keys | "Billing is not available yet", invoices and past-due banner still shown |
 | `npm run build` and `npm run lint` | clean |

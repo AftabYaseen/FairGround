@@ -8,7 +8,9 @@ import {
   createPaymentProfile,
   createSubscription,
   deletePaymentProfile,
+  fgMerchantCustomerId,
   getCardSummary,
+  logForeign,
   getSubscription,
   updateSubscription,
   type BillTo,
@@ -70,6 +72,14 @@ function addMonths(isoDate: string, n: number): string {
 }
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+/** ARB name and order number, both "FG-" prefixed so they stand out on the shared merchant account. */
+function subscriptionLabels(provider: Provider) {
+  return {
+    name: `FG-${provider.plan === "beta" ? "Founding" : "Standard"}: ${provider.business_name}`,
+    orderNumber: `FG-ARB-${provider.id.replace(/-/g, "").slice(0, 13)}`,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Provider state
@@ -206,8 +216,8 @@ export async function startSubscription(input: {
     paymentProfileId = added.paymentProfileId;
   } else {
     const created = await createCustomerProfile({
-      merchantCustomerId: provider.id.replace(/-/g, "").slice(0, 20),
-      description: provider.business_name,
+      merchantCustomerId: fgMerchantCustomerId(provider.id),
+      description: `FairGround: ${provider.business_name}`,
       email: input.email,
       billTo: input.billTo,
       opaqueData: input.opaqueData,
@@ -252,7 +262,7 @@ export async function startSubscription(input: {
 
   // 3. ARB monthly subscription. The first charge runs at about 2:00 a.m. Pacific on or after the start date.
   const sub = await createSubscription({
-    name: `FairGround ${provider.plan === "beta" ? "Founding" : "Standard"}`,
+    ...subscriptionLabels(provider),
     amountCents: price.monthly,
     startDate: arbToday(),
     customerProfileId,
@@ -337,7 +347,7 @@ export async function updateCard(input: { provider: Provider; opaqueData: Opaque
   if (account.arb_subscription_id && subscriptionStatus === "terminated") {
     const settings = await loadSettings();
     const sub = await createSubscription({
-      name: `FairGround ${provider.plan === "beta" ? "Founding" : "Standard"}`,
+      ...subscriptionLabels(provider),
       amountCents: account.subscription_amount_cents ?? planPricing(settings, provider.plan).monthly,
       startDate: arbToday(),
       ...profile,
@@ -404,7 +414,10 @@ export async function recordSubscriptionPayment(input: {
   reason: string | null;
 }) {
   const { data: account } = await db().from("billing_accounts").select("*").eq("arb_subscription_id", input.subscriptionId).maybeSingle();
-  if (!account) return;
+  if (!account) {
+    logForeign("subscription payment", { subscriptionId: input.subscriptionId, transId: input.transId });
+    return;
+  }
   const { data: existing } = await db().from("invoices").select("id").eq("authnet_transaction_id", input.transId).maybeSingle();
   if (existing) return;
 
@@ -444,7 +457,10 @@ export async function recordSubscriptionPayment(input: {
 
 export async function markSubscriptionStatus(subscriptionId: string, status: string, reason: string) {
   const { data: account } = await db().from("billing_accounts").select("*").eq("arb_subscription_id", subscriptionId).maybeSingle();
-  if (!account) return;
+  if (!account) {
+    logForeign("subscription status", { subscriptionId, status });
+    return;
+  }
   const next = normaliseStatus(status);
   if (!next || next === account.subscription_status) return;
   await saveAccount(account.provider_id, { subscription_status: next });
@@ -572,7 +588,12 @@ function addDays(isoDate: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Checks ARB status and payments with Authorize.net, in case a webhook was missed. */
+/**
+ * Checks ARB status and payments with Authorize.net, in case a webhook was missed.
+ * Shared merchant account: this only ever asks about subscription ids from our own
+ * billing_accounts table. It never lists the account's subscriptions or transactions, so other
+ * apps' records are never read or acted on.
+ */
 export async function reconcileSubscriptions(limit = 40): Promise<{ checked: number }> {
   const { data: accounts } = await db()
     .from("billing_accounts")

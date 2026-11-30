@@ -29,6 +29,28 @@ type ApiResponse = { messages?: { resultCode: "Ok" | "Error"; message?: ApiMessa
 
 export type Failure = { ok: false; code: string; message: string };
 
+/**
+ * The production merchant account is shared with other apps (Coupersville, At The Roc).
+ * Everything FairGround creates carries this prefix: invoice numbers (FG-001001), ARB
+ * subscription names and order numbers, and CIM merchantCustomerIds. The prefix is only a
+ * quick filter; the database lookup is what decides whether something is ours.
+ */
+export const FG_PREFIX = "FG-";
+
+export function hasFgPrefix(value: unknown): boolean {
+  return typeof value === "string" && value.toUpperCase().startsWith(FG_PREFIX);
+}
+
+/** CIM merchantCustomerId for a provider: "FG-" + 17 hex chars of the provider id (max 20). */
+export function fgMerchantCustomerId(providerId: string): string {
+  return `${FG_PREFIX}${providerId.replace(/-/g, "").slice(0, 17)}`;
+}
+
+/** Records about another app's data on the shared account: debug level only, never acted on. */
+export function logForeign(source: string, detail: Record<string, unknown>) {
+  console.debug(`[authnet] ignored ${source} not owned by FairGround`, detail);
+}
+
 export function authnetEnv(): AuthnetEnv {
   return process.env.NEXT_PUBLIC_AUTHNET_ENV === "production" ? "production" : "sandbox";
 }
@@ -135,9 +157,15 @@ export async function createCustomerProfile(input: {
   if (isFailure(res)) return res;
   const fail = apiFailure(res);
   if (fail) {
-    // E00039: a profile already exists for this customer. Reuse it and add the card to it.
+    // E00039: a profile already exists for this customer. Reuse it and add the card to it,
+    // but only after confirming it is ours (the merchant account is shared with other apps).
     const existing = fail.code === "E00039" ? fail.message.match(/ID\s+(\d+)/)?.[1] : undefined;
     if (existing) {
+      const owner = await getCustomerProfileOwner(existing);
+      if (owner !== input.merchantCustomerId.slice(0, 20)) {
+        logForeign("customer profile", { customerProfileId: existing });
+        return { ok: false, code: "E00039", message: "A matching customer record already exists. Please contact us." };
+      }
       const added = await createPaymentProfile({ customerProfileId: existing, billTo: input.billTo, opaqueData: input.opaqueData });
       if (!added.ok) return added;
       return { ok: true, customerProfileId: existing, paymentProfileId: added.paymentProfileId };
@@ -149,6 +177,15 @@ export async function createCustomerProfile(input: {
     return { ok: false, code: "NO_PROFILE", message: "The payment processor did not return a profile." };
   }
   return { ok: true, customerProfileId: res.customerProfileId, paymentProfileId };
+}
+
+/** The merchantCustomerId on a customer profile, or null if it cannot be read. */
+export async function getCustomerProfileOwner(customerProfileId: string): Promise<string | null> {
+  const res = await call<ApiResponse & { profile?: { merchantCustomerId?: string } }>("getCustomerProfileRequest", {
+    customerProfileId,
+  });
+  if (isFailure(res) || apiFailure(res)) return null;
+  return res.profile?.merchantCustomerId ?? null;
 }
 
 export async function createPaymentProfile(input: {
@@ -220,6 +257,10 @@ export async function chargeProfile(input: {
   invoiceNumber: string;
   description: string;
 }): Promise<ChargeResult> {
+  if (!hasFgPrefix(input.invoiceNumber)) {
+    // Every FairGround charge must be identifiable on the shared merchant account.
+    return { ok: false, status: "error", transId: null, code: "BAD_INVOICE_NUMBER", message: "Invoice number must start with FG-." };
+  }
   const res = await call<ApiResponse & { transactionResponse?: TransactionResponse }>("createTransactionRequest", {
     refId: input.invoiceNumber.slice(0, 20),
     transactionRequest: {
@@ -279,20 +320,25 @@ export function arbToday(): string {
 
 export async function createSubscription(input: {
   name: string;
+  /** Order number on every ARB charge. Must start with "FG-" (max 20 chars). */
+  orderNumber: string;
   amountCents: number;
   startDate: string;
   customerProfileId: string;
   paymentProfileId: string;
 }): Promise<{ ok: true; subscriptionId: string } | Failure> {
+  const name = hasFgPrefix(input.name) ? input.name : `${FG_PREFIX}${input.name}`;
+  const orderNumber = hasFgPrefix(input.orderNumber) ? input.orderNumber : `${FG_PREFIX}${input.orderNumber}`;
   const res = await call<ApiResponse & { subscriptionId?: string }>("ARBCreateSubscriptionRequest", {
     subscription: {
-      name: input.name.slice(0, 50),
+      name: name.slice(0, 50),
       paymentSchedule: {
         interval: { length: "1", unit: "months" },
         startDate: input.startDate,
         totalOccurrences: "9999",
       },
       amount: cents(input.amountCents),
+      order: { invoiceNumber: orderNumber.slice(0, 20), description: "FairGround monthly plan" },
       profile: { customerProfileId: input.customerProfileId, customerPaymentProfileId: input.paymentProfileId },
     },
   });
