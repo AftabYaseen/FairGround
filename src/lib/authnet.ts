@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Authorize.net JSON API client (CIM customer profiles, transactions, ARB).
- * Card numbers never reach this code: the browser sends Accept.js `opaqueData` (a single-use
+ * Card numbers never reach this code: Authorize.net's hosted form (AcceptUI) returns `opaqueData` (a single-use
  * nonce, valid 15 minutes) and Authorize.net stores the card in a customer profile.
  *
  * Element order matters: the JSON API is translated to XML, so objects below follow the

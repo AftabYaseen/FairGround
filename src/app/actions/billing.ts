@@ -13,7 +13,8 @@ import { getRequestMeta } from "@/lib/request-meta";
 import { getSettings } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Only the Accept.js nonce and billing address arrive here. Card numbers never do.
+// Only the nonce from Authorize.net's hosted form (AcceptUI) and the billing address arrive
+// here. Card numbers are typed into Authorize.net's iframe and never reach FairGround.
 const cardSchema = z.object({
   dataDescriptor: z.literal("COMMON.ACCEPT.INAPP.PAYMENT"),
   dataValue: z.string().min(10).max(8000),

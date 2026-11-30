@@ -3,6 +3,13 @@
 **Status: Phases 1 to 5 are complete. Phase 6 (billing, Authorize.net) is built and tested up to the payment processor. A live sandbox test is waiting on sandbox keys.**
 
 ## Decision log
+- **2026-11-30: Hosted payment form, PCI DSS SAQ A.** The card form now uses Authorize.net's hosted payment information form (AcceptUI, `src/components/billing/hosted-card-form.tsx`), which replaces Accept.js with our own card fields (SAQ A-EP).
+  - Authorize.net's documentation says AcceptUI "collect[s] the card information in a PCI-DSS SAQ A compliant way".
+  - The card number, expiry and security code are typed into Authorize.net's iframe lightbox. No FairGround page renders a card input.
+  - It returns the same single-use nonce as before, so the server side (customer profile, ARB, one-off charges) did not change.
+  - Accept Hosted (a full payment page) is also SAQ A. It wasn't chosen because it would mean rebuilding sign-up around Authorize.net's own page.
+  - **Not yet tested live**: the lightbox needs the sandbox API Login ID and Public Client Key. Without keys, the billing page still shows "Billing is not available yet".
+  - **When testing**: AcceptUI expects the page to be served over HTTPS, so test on the Vercel preview, not on `http://localhost`.
 - **2026-11-30: One Authorize.net merchant account, shared with Coupersville and At The Roc.** FairGround must never act on the other apps' data.
   - **Webhook** (`/api/webhooks/authnet`): an event is processed only if its subscription is in our `billing_accounts` (and its customer profile too, when the payload names one). Payment events are looked up after the 200 is sent, and must belong to one of our ARB subscriptions. Anything else gets a plain 200, is **not** stored in `billing_events`, changes nothing, and is logged only with `console.debug`. Event types we don't handle are ignored the same way.
   - **Daily status check**: it only asks Authorize.net about subscription ids from our own table, and never lists the account's subscriptions or transactions. `recordSubscriptionPayment` and `markSubscriptionStatus` return quietly (debug log) for any id that isn't ours.
@@ -25,8 +32,9 @@
 ## Phase 6: Billing with Authorize.net (built, live sandbox test pending)
 
 ### How payments work
-- **Card entry: Accept.js.** The card form loads Accept.js from Authorize.net (sandbox: `jstest.authorize.net`, production: `js.authorize.net`). It turns the card into a single-use nonce that lasts 15 minutes.
-  - The card inputs have no `name` attributes, so they can never be submitted to our server.
+- **Card entry: Authorize.net's hosted payment form (AcceptUI), PCI DSS SAQ A.** Since 2026-11-30 (see the decision log), FairGround pages have no card fields at all.
+  - The provider fills in the billing address and ticks consent. Our button checks those, then opens Authorize.net's lightbox (`AcceptUI.js` from `jstest.authorize.net` or `js.authorize.net`, card fields in their iframe).
+  - The lightbox returns a single-use nonce that lasts 15 minutes.
   - The Server Action receives only the nonce and the billing address.
   - Authorize.net stores the card in a Customer Profile (CIM). We store the profile ids (server-only columns) plus brand, last 4 digits and expiry.
 - **Monthly plan: ARB.** One subscription per provider, created from the customer profile, monthly, ongoing (`totalOccurrences 9999`). The start date is "today" in Mountain Time, so Authorize.net runs the first charge at about 2:00 a.m. Pacific. The price is the founding or standard monthly price from `app_settings`.
@@ -109,7 +117,6 @@ See "Sandbox setup" below.
 
 ### Open questions
 - **Refunds for extra requests marked invalid after they were billed**: the admin page warns, but refunds and credits are done by hand in the Authorize.net Merchant Interface for now.
-- **PCI scope**: Accept.js with our own card fields is SAQ A-EP. Authorize.net's hosted form (AcceptUI or Accept Hosted) would reduce this to SAQ A. Switching later is a small change to the card form only.
 - **Plan changes mid-month** (admin switches a provider's plan) take effect on the subscription from the next price-lock or admin action. They are not prorated.
 
 ## Before going live: setup checklist

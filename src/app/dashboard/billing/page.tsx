@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { startBilling, updateBillingCard } from "@/app/actions/billing";
-import { AcceptCardForm } from "@/components/billing/accept-card-form";
+import { HostedCardForm } from "@/components/billing/hosted-card-form";
 import { CancelSubscriptionForm } from "@/components/billing/cancel-form";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -129,7 +129,7 @@ export default async function BillingPage() {
                 <h2 className="text-[22px]">Update card</h2>
               </CardHeader>
               <CardBody>
-                <AcceptCardForm action={updateBillingCard} submitLabel={dueTotal > 0 ? `Save card and pay ${money(dueTotal)}` : "Save new card"} apiLoginId={apiLoginId} clientKey={clientKey} env={env} />
+                <HostedCardForm action={updateBillingCard} submitLabel={dueTotal > 0 ? `Save card and pay ${money(dueTotal)}` : "Save new card"} apiLoginId={apiLoginId} clientKey={clientKey} env={env} />
               </CardBody>
             </Card>
             <div className="flex justify-end">
@@ -158,7 +158,7 @@ export default async function BillingPage() {
                 ) : null}
                 <li>Cancel any time. No long-term contract.</li>
               </ul>
-              <AcceptCardForm
+              <HostedCardForm
                 action={startBilling}
                 submitLabel="Start subscription"
                 consent={consentText(settings, provider, !setupPaid)}
