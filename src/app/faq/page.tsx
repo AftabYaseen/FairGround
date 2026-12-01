@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
+import { betaTimeline, LIMITED_SPOTS } from "@/lib/beta-timeline";
 import { money } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "FAQ" };
+export const metadata: Metadata = pageMetadata({
+  title: "FAQ",
+  description: "Answers about FairGround pricing, the founding member beta, request caps, pausing and how one request, one provider works.",
+  path: "/faq",
+});
 
 export default async function FaqPage() {
   const s = await getSettings();
-  const faqs: { q: string; a: React.ReactNode }[] = [
+  const timeline = betaTimeline(s);
+  const faqs: { q: string; a: React.ReactNode; text?: string }[] = [
     {
       q: "What is the Beta Access Program?",
       a: "It gives early businesses access to FairGround before public launch. Founding members help shape the product and lock in preferred pricing.",
@@ -52,7 +59,16 @@ export default async function FaqPage() {
       a: `Founding access is limited to ${s.beta_capacity} businesses and closes once capacity is reached.`,
     },
     {
+      q: "When does founding member sign-up close?",
+      a: timeline.open
+        ? timeline.deadline
+          ? `Founding sign-up closes ${timeline.deadline}, or sooner if all ${s.beta_capacity} spots are taken.${timeline.launchDate ? ` General launch is ${timeline.launchDate}.` : ""}`
+          : `${LIMITED_SPOTS}. Sign-up closes once all ${s.beta_capacity} spots are taken.${timeline.launchDate ? ` General launch is ${timeline.launchDate}.` : ""}`
+        : "Founding sign-up is closed. New providers join on standard pricing.",
+    },
+    {
       q: "As a client, why can I only send one request at a time?",
+      text: "So providers are treated fairly and never pushed into bidding wars. Read the fairness policy.",
       a: (
         <>
           So providers are treated fairly and never pushed into bidding wars. Read the{" "}
@@ -65,13 +81,24 @@ export default async function FaqPage() {
     },
   ];
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.text ?? String(f.a) },
+    })),
+  };
+
   return (
     <ProsePage title="Frequently asked questions">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="divide-y divide-line rounded-[10px] border border-line bg-white">
         {faqs.map((f) => (
           <details key={f.q} className="group p-5">
             <summary className="cursor-pointer list-none font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
-              <span className="mr-2 inline-block text-muted group-open:rotate-90">›</span>
+              <span aria-hidden className="mr-2 inline-block text-muted group-open:rotate-90">›</span>
               {f.q}
             </summary>
             <p className="mt-3 text-muted">{f.a}</p>

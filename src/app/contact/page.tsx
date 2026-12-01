@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = pageMetadata({ title: "Contact", description: "How to reach the FairGround team at OPAL Quality Systems Management.", path: "/contact" });
 
 // TODO(Phase 7): add the OPAL support email address or a contact form once confirmed by the client.
 export default function ContactPage() {

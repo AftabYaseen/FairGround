@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -8,7 +9,7 @@ import { getSession } from "@/lib/auth";
 import { postLoginPath } from "@/lib/post-login";
 import { safeNext } from "@/lib/roles";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = pageMetadata({ title: "Log in", description: "Log in to your FairGround account.", path: "/login" });
 
 const MESSAGES: Record<string, { tone: "success" | "danger" | "info"; text: string }> = {
   confirmed: { tone: "success", text: "Your email is confirmed. Log in to continue." },

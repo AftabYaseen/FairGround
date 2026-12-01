@@ -63,7 +63,7 @@ export async function SiteFooter() {
       <div className="border-t border-charcoal-2">
         <Container className="flex flex-col gap-2 py-5 text-xs text-plaster/70 sm:flex-row sm:items-center sm:justify-between">
           <p>A FairGround resource from OPAL Quality Systems Management</p>
-          <p>Built with respect for service providers.</p>
+          <p>Powered by principled systems design. Built with respect for service providers.</p>
         </Container>
       </div>
     </footer>

@@ -11,12 +11,14 @@ import { Input, Label, Select } from "@/components/ui/form";
 import { Container, EmptyState } from "@/components/ui/misc";
 import { getSession } from "@/lib/auth";
 import { LINK_LOCK_COOKIE } from "@/lib/link-lock";
+import { pageMetadata } from "@/lib/seo";
 import { DIRECTORY_PAGE_SIZE, getCategories, listDirectory } from "@/lib/providers";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Find a provider",
   description: "Browse FairGround service providers by category and ZIP code. Send one request to one provider.",
-};
+  path: "/providers",
+});
 
 export default async function DirectoryPage(props: PageProps<"/providers">) {
   const [sp, cookieStore, session] = await Promise.all([props.searchParams, cookies(), getSession()]);

@@ -12,6 +12,7 @@ import { Container } from "@/components/ui/misc";
 import { getSession } from "@/lib/auth";
 import { hoursLabel } from "@/lib/format";
 import { LINK_LOCK_COOKIE } from "@/lib/link-lock";
+import { pageMetadata } from "@/lib/seo";
 import { getCategories, getPublicProviderBySlug } from "@/lib/providers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,10 +21,14 @@ export async function generateMetadata(props: PageProps<"/p/[slug]">): Promise<M
   const found = await getPublicProviderBySlug(slug);
   if (!found) return { title: "Provider not found" };
   const { provider } = found;
-  return {
+  const place = [provider.city, provider.state].filter(Boolean).join(", ");
+  return pageMetadata({
     title: provider.business_name,
-    description: provider.tagline ?? `Send a request to ${provider.business_name} on FairGround. One request, one provider.`,
-  };
+    description:
+      provider.tagline ??
+      `Send a request to ${provider.business_name}${place ? ` in ${place}` : ""} on FairGround. One request, one provider, no bidding wars.`,
+    path: `/p/${provider.slug}`,
+  });
 }
 
 export default async function ProviderPage(props: PageProps<"/p/[slug]">) {

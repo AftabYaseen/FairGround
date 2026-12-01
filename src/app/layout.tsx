@@ -19,14 +19,33 @@ const figtree = Figtree({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "FairGround is not a lead auction. One client, one request, one provider. No bidding wars, no shared leads, no surprise fees.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
     default: "FairGround: a fair way to receive service requests",
     template: "%s | FairGround",
   },
-  description:
-    "FairGround is not a lead auction. One client, one request, one provider. No bidding wars, no shared leads, no surprise fees.",
+  description: DESCRIPTION,
+  applicationName: "FairGround",
+  creator: "OPAL Quality Systems Management",
+  publisher: "OPAL Quality Systems Management",
+  keywords: ["contractor leads", "service requests", "exclusive leads", "no bidding", "home services", "trades", "lead platform alternative"],
+  openGraph: {
+    type: "website",
+    siteName: "FairGround",
+    locale: "en_US",
+    title: "FairGround: a fair way to receive service requests",
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FairGround: a fair way to receive service requests",
+    description: DESCRIPTION,
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

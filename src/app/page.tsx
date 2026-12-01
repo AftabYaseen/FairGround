@@ -1,12 +1,17 @@
 import { Ban, Handshake, Link2, PauseCircle, ShieldCheck, SlidersHorizontal, UserCheck, Wrench } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PricingTable } from "@/components/marketing/pricing-table";
 import { LinkButton } from "@/components/ui/button";
 import { Container, SafetyStripe } from "@/components/ui/misc";
+import { betaTimeline } from "@/lib/beta-timeline";
 import { getSettings } from "@/lib/settings";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const settings = await getSettings();
+  const timeline = betaTimeline(settings);
 
   return (
     <>
@@ -27,10 +32,25 @@ export default async function HomePage() {
                 Join FairGround
               </LinkButton>
               <LinkButton href="/#how-it-works" variant="inverse" size="lg">
-                How it works
+                Learn how it works
               </LinkButton>
             </div>
-            <p className="mt-6 text-sm text-plaster/70">
+            <div className="mt-8 max-w-xl rounded-[6px] border border-charcoal-2 bg-charcoal-2 px-4 py-3 text-[15px]">
+              <p>
+                <span className="font-semibold text-safety">Founding members: </span>
+                <span className="text-plaster">
+                  {timeline.status}.
+                  {timeline.open
+                    ? ` First ${settings.beta_capacity} businesses keep founding pricing for ${settings.founding_lock_months} months.`
+                    : null}
+                  {timeline.launchDate ? ` ${timeline.launch}.` : null}
+                </span>{" "}
+                <Link href="/beta" className="font-semibold text-white underline underline-offset-4 hover:text-safety">
+                  See founding pricing
+                </Link>
+              </p>
+            </div>
+            <p className="mt-6 text-sm text-plaster/80">
               Need a service?{" "}
               <Link href="/providers" className="font-semibold text-safety underline-offset-4 hover:underline">
                 Find a provider
@@ -174,13 +194,24 @@ export default async function HomePage() {
             <p className="mt-4 text-lg text-muted">
               FairGround will never charge for a request without your consent. No surprise charges. Ever.
             </p>
+            <dl className="mt-6 grid gap-3 text-[15px] sm:grid-cols-2">
+              <div className="rounded-[6px] border border-line bg-white px-4 py-3">
+                <dt className="text-sm font-semibold text-muted">Founding member sign-up</dt>
+                <dd className="mt-0.5 font-semibold">{timeline.status}</dd>
+              </div>
+              <div className="rounded-[6px] border border-line bg-white px-4 py-3">
+                <dt className="text-sm font-semibold text-muted">General launch</dt>
+                <dd className="mt-0.5 font-semibold">{timeline.launchDate ?? timeline.launch}</dd>
+              </div>
+            </dl>
           </div>
           <div className="mt-10">
             <PricingTable settings={settings} />
           </div>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             <div className="rounded-[10px] border border-line bg-white p-6">
-              <h3 className="text-[22px]">Why there are no refunds for requests</h3>
+              <h3 className="text-[22px]">Accountability matters</h3>
+              <p className="mt-1 text-sm font-semibold text-muted">Why there are no refunds for requests</p>
               <p className="mt-2 text-muted">
                 Every request is exclusive and delivered in good faith, so requests are not refundable. This keeps both sides
                 accountable. If a request is spam or fake, our team marks it invalid and it does not count toward your bill.
@@ -194,6 +225,7 @@ export default async function HomePage() {
                 <li>One active request per client at a time</li>
                 <li>Built-in safeguards against abuse</li>
               </ul>
+              <p className="mt-3 font-medium">FairGround is infrastructure, not a marketplace designed to extract value.</p>
             </div>
           </div>
         </Container>

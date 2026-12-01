@@ -4,16 +4,19 @@ import { PricingTable } from "@/components/marketing/pricing-table";
 import { LinkButton } from "@/components/ui/button";
 import { Container, SafetyStripe } from "@/components/ui/misc";
 import { formatDateOnly } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Founding members",
-  description: "Join the FairGround founding member beta and lock in preferred pricing.",
-};
+  description: "Join the FairGround founding member beta and lock in preferred pricing. Exclusive requests, flat monthly price, no bidding wars.",
+  path: "/beta",
+});
 
 export default async function BetaPage() {
   const s = await getSettings();
   const deadline = formatDateOnly(s.beta_signup_deadline);
+  const launch = formatDateOnly(s.ga_launch_date);
   return (
     <>
       <section className="bg-charcoal text-white">
@@ -27,6 +30,7 @@ export default async function BetaPage() {
                 : `Limited founding spots available, for the first ${s.beta_capacity} businesses.`
               : "Founding spots are closed. Standard pricing applies."}{" "}
             Founding members keep beta pricing for {s.founding_lock_months} months.
+            {launch ? ` General launch is ${launch}.` : null}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/signup?role=provider" size="lg">
@@ -40,6 +44,7 @@ export default async function BetaPage() {
       </section>
       <SafetyStripe />
       <Container className="py-14">
+        <h2 className="sr-only">Plans and pricing</h2>
         <PricingTable settings={s} />
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[
