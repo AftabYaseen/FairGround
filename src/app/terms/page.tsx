@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
 import { money } from "@/lib/format";
+import { LEGAL_ENTITY } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
@@ -21,7 +22,8 @@ export default async function TermsPage() {
     >
       <h2>1. About these terms</h2>
       <p>
-        FairGround is a service request platform run by OPAL Quality Systems Management (&quot;FairGround&quot;, &quot;we&quot;, &quot;us&quot;).
+        FairGround is a service request platform operated by {LEGAL_ENTITY} (&quot;FairGround&quot;, &quot;we&quot;,
+        &quot;us&quot;).
         These terms apply to everyone who uses FairGround: clients who send requests, service providers who receive them, and visitors.
         By creating an account or sending a request, you agree to these terms, the{" "}
         <Link href="/fairness-policy" className="link">fairness policy</Link> and the <Link href="/privacy" className="link">privacy policy</Link>.
@@ -146,7 +148,7 @@ export default async function TermsPage() {
       </p>
 
       <h2>15. Governing law</h2>
-      <p>The governing law and venue for these terms will be set during legal review.</p>
+      <p>These terms are governed by the laws of the State of New York, without regard to its conflict-of-law principles.</p>
 
       <h2>16. Contact</h2>
       <p>

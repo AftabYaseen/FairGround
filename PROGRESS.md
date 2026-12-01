@@ -48,10 +48,22 @@ What still limits mobile performance:
 
 Making the marketing pages fully static would mean moving the header's signed-in state to the client. That is possible later if mobile scores need to go higher.
 
-### Open questions
-- **Support email**: `/contact` still says a support address is coming soon. It needs OPAL's support address, or a decision to add a contact form.
-- **Governing law** in the terms is left for legal review.
-- **Robots on the preview URL**: `fair-ground-two.vercel.app` counts as production on Vercel, so it is indexable. Say if search engines should be kept out until launch.
+### Follow-up decisions (2026-12-01)
+- **Search engines are decided by request host**, not by an environment variable. The host lives in `src/lib/canonical.ts`.
+  - On `fairground.opalquality.com`: normal indexing, private areas disallowed in robots.txt, sitemap listed.
+  - On any other host (`fair-ground-two.vercel.app`, preview `*.vercel.app` URLs, localhost): every response, files included, gets `X-Robots-Tag: noindex, nofollow` (a `headers()` rule in `next.config.ts` matching every host except the canonical one), and `robots.txt` disallows everything.
+  - Canonical URLs, Open Graph URLs, OG image URLs and the sitemap always use `https://fairground.opalquality.com`, whatever host served the page (`metadataBase`).
+  - Email links and auth redirects still use `NEXT_PUBLIC_SITE_URL`.
+  - Tested against a local production build with five `Host` headers: the canonical host, the canonical host in mixed case with a port, the vercel.app alias, a preview URL and localhost. Only the canonical host was indexable. Canonical and OG URLs on the vercel.app host pointed at the canonical host.
+  - **Still needed**: add `fairground.opalquality.com` as a domain in Vercel, set `NEXT_PUBLIC_SITE_URL` to it, and add it to Supabase Auth Redirect URLs.
+- **Legal entity and governing law**:
+  - The terms and the privacy policy name the operator as "OPAL Quality Systems Management NY, LLC, located in Brooklyn, New York" (`src/lib/legal.ts`). The fairness policy doesn't name an operator, so it needed no change.
+  - The terms are governed by New York law, without regard to its conflict-of-law principles. No court or venue clause; that's left for legal review.
+- **Support email**:
+  - New `app_settings.support_email` column (`010_support_email.sql`). It's nullable, checked for email format, and only admins can change it (existing admin update policy plus a column grant).
+  - Editable on `/admin/settings` under "Contact". `/contact` shows "Email us at ..." only when it's set.
+  - Tested: a value shows on the page, empty hides the line, and an invalid value is rejected by the database. The value is currently empty.
+- **Next.js agent feedback**: `experimental.agentFeedback` is now `false` in `next.config.ts` (it was on from the create-next-app template), and its block was removed from `AGENTS.md`.
 
 
 ## Decision log

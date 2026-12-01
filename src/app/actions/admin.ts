@@ -136,12 +136,24 @@ const settingsSchema = z.object({
   fairness_statement: z.string().trim().min(20).max(1000),
   bump_version: z.enum(["on", "off"]).default("off"),
   billing_required: z.enum(["on", "off"]).default("off").transform((v) => v === "on"),
+  support_email: z
+    .string()
+    .trim()
+    .max(254)
+    .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address, or leave it empty.")
+    .transform((v) => (v === "" ? null : v.toLowerCase())),
 });
 
 export async function adminUpdateSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await checkRole("admin");
   if (!session) return { error: "Admin only." };
-  const parsed = settingsSchema.safeParse({ beta_open: "off", bump_version: "off", billing_required: "off", ...Object.fromEntries(formData) });
+  const parsed = settingsSchema.safeParse({
+    beta_open: "off",
+    bump_version: "off",
+    billing_required: "off",
+    support_email: "",
+    ...Object.fromEntries(formData),
+  });
   if (!parsed.success) {
     return { error: "Please fix the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
@@ -166,6 +178,7 @@ export async function adminUpdateSettings(_prev: FormState, formData: FormData):
       founding_lock_months: s.founding_lock_months,
       fairness_statement: s.fairness_statement,
       billing_required: s.billing_required,
+      support_email: s.support_email,
       fairness_statement_version: (current?.fairness_statement_version ?? 1) + (s.bump_version === "on" ? 1 : 0),
     })
     .eq("id", true);

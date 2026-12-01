@@ -86,6 +86,7 @@ export type Database = {
           std_monthly_cents: number
           std_overage_cents: number
           std_setup_cents: number
+          support_email: string | null
           updated_at: string
         }
         Insert: {
@@ -107,6 +108,7 @@ export type Database = {
           std_monthly_cents?: number
           std_overage_cents?: number
           std_setup_cents?: number
+          support_email?: string | null
           updated_at?: string
         }
         Update: {
@@ -128,6 +130,7 @@ export type Database = {
           std_monthly_cents?: number
           std_overage_cents?: number
           std_setup_cents?: number
+          support_email?: string | null
           updated_at?: string
         }
         Relationships: []

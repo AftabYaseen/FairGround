@@ -7,7 +7,18 @@ import { Container, SafetyStripe } from "@/components/ui/misc";
 import { betaTimeline } from "@/lib/beta-timeline";
 import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "FairGround",
+    locale: "en_US",
+    title: "FairGround: a fair way to receive service requests",
+    description:
+      "FairGround is not a lead auction. One client, one request, one provider. No bidding wars, no shared leads, no surprise fees.",
+    url: "/",
+  },
+};
 
 export default async function HomePage() {
   const settings = await getSettings();

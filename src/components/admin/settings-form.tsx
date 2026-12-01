@@ -86,6 +86,20 @@ export function AdminSettingsForm({ s }: { s: Tables<"app_settings"> }) {
       </section>
 
       <section className="space-y-4">
+        <h2 className="text-[22px]">Contact</h2>
+        <Field
+          label="Support email"
+          htmlFor="support_email"
+          optional
+          error={fe.support_email}
+          hint="Shown on the Contact page. Leave empty to hide it."
+          className="sm:max-w-md"
+        >
+          <Input id="support_email" name="support_email" type="email" autoComplete="off" defaultValue={s.support_email ?? ""} />
+        </Field>
+      </section>
+
+      <section className="space-y-4">
         <h2 className="text-[22px]">Fairness statement</h2>
         <Field label={`Statement (version ${s.fairness_statement_version})`} htmlFor="fairness_statement" error={fe.fairness_statement}>
           <Textarea id="fairness_statement" name="fairness_statement" defaultValue={s.fairness_statement} maxLength={1000} />

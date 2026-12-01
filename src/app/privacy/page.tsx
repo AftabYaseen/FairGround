@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
+import { LEGAL_ENTITY } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -18,7 +19,7 @@ export default function PrivacyPage() {
     >
       <h2>Who we are</h2>
       <p>
-        FairGround is run by OPAL Quality Systems Management. This policy explains what we collect when you use FairGround, why, and who can
+        FairGround is operated by {LEGAL_ENTITY}. This policy explains what we collect when you use FairGround, why, and who can
         see it. We do not sell your information and we do not show advertising.
       </p>
 

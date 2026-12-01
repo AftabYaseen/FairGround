@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
-import { isSupabaseConfigured, siteUrl, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
+import { CANONICAL_ORIGIN } from "@/lib/canonical";
+import { isSupabaseConfigured, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
 import type { Database } from "@/types/database";
 
 // Rebuilt at most once an hour, so new provider profiles appear without a deploy.
@@ -35,7 +36,7 @@ async function providerProfiles(): Promise<MetadataRoute.Sitemap> {
       return [];
     }
     return (data ?? []).map((p) => ({
-      url: `${siteUrl()}/p/${p.slug}`,
+      url: `${CANONICAL_ORIGIN}/p/${p.slug}`,
       lastModified: p.created_at,
       changeFrequency: "weekly" as const,
       priority: 0.7,
@@ -47,7 +48,8 @@ async function providerProfiles(): Promise<MetadataRoute.Sitemap> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = siteUrl();
+  // Always the production host, whatever host served the sitemap.
+  const base = CANONICAL_ORIGIN;
   const pages = PUBLIC_PAGES.map((p) => ({ url: `${base}${p.path === "/" ? "" : p.path}`, changeFrequency: p.changeFrequency, priority: p.priority }));
   return [...pages, ...(await providerProfiles())];
 }

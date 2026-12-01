@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   beta_capacity: 250,
   founding_lock_months: 12,
   fairness_statement_version: 1,
+  support_email: null,
   fairness_statement:
     "FairGround is built to treat service providers fairly. You may submit one active request to one provider at a time. If a provider cannot complete a job, you may submit a new request after closing the current one.",
   created_at: new Date(0).toISOString(),

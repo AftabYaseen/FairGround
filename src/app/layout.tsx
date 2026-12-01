@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { siteUrl } from "@/lib/env";
+import { CANONICAL_ORIGIN } from "@/lib/canonical";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -23,7 +23,8 @@ const DESCRIPTION =
   "FairGround is not a lead auction. One client, one request, one provider. No bidding wars, no shared leads, no surprise fees.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
+  // Canonical, Open Graph and image URLs always point at the production host, whatever host served the page.
+  metadataBase: new URL(CANONICAL_ORIGIN),
   title: {
     default: "FairGround: a fair way to receive service requests",
     template: "%s | FairGround",
