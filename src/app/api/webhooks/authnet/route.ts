@@ -1,5 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
-import { getTransactionDetails, hasFgPrefix, logForeign, verifyWebhookSignature } from "@/lib/authnet";
+import { getTransactionDetails, hasFgPrefix, isTestInvoice, logForeign, verifyWebhookSignature } from "@/lib/authnet";
 import { markSubscriptionStatus, recordSubscriptionPayment } from "@/lib/billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -84,6 +84,8 @@ async function classifyPayment(admin: Admin, n: Notification): Promise<Ownership
   if (!transId) return { kind: "ignore", reason: "no transaction id" };
   // Quick filter: every FairGround charge carries an FG- invoice number.
   const inv = n.payload?.invoiceNumber;
+  // Admin $1 test charges share the FG- prefix but are not subscriptions or invoices.
+  if (isTestInvoice(inv)) return { kind: "ignore", reason: "admin test charge" };
   if (inv && !hasFgPrefix(inv)) return { kind: "ignore", reason: "invoice number not FG-" };
 
   const tx = await getTransactionDetails(transId);

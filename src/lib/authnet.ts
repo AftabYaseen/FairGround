@@ -31,11 +31,26 @@ export type Failure = { ok: false; code: string; message: string };
 
 /**
  * The production merchant account is shared with other apps (Coupersville, At The Roc).
- * Everything FairGround creates carries this prefix: invoice numbers (FG-001001), ARB
- * subscription names and order numbers, and CIM merchantCustomerIds. The prefix is only a
- * quick filter; the database lookup is what decides whether something is ours.
+ * Everything FairGround creates carries this prefix: invoice numbers (FG-001001), admin
+ * test charges (FG-TEST-), ARB subscription names and order numbers, and CIM
+ * merchantCustomerIds. The prefix is only a quick filter; the database lookup is what
+ * decides whether something is ours.
  */
 export const FG_PREFIX = "FG-";
+
+/** Invoice prefix for admin $1.00 test charges. Never used for subscriptions or customer invoices. */
+export const TEST_INVOICE_PREFIX = "FG-TEST-";
+
+/** Description sent on every admin test charge. Must match the payment_tests check constraint. */
+export const TEST_CHARGE_DESCRIPTION = "FairGround admin test charge";
+
+export const TEST_CHARGE_CENTS = 100;
+
+const TEST_INVOICE_RE = /^FG-TEST-[A-F0-9]{12}$/;
+
+export function isTestInvoice(value: unknown): boolean {
+  return typeof value === "string" && value.toUpperCase().startsWith(TEST_INVOICE_PREFIX);
+}
 
 export function hasFgPrefix(value: unknown): boolean {
   return typeof value === "string" && value.toUpperCase().startsWith(FG_PREFIX);
@@ -240,8 +255,32 @@ export async function deletePaymentProfile(customerProfileId: string, paymentPro
 // ---------------------------------------------------------------------------
 
 export type ChargeResult =
-  | { ok: true; status: "approved"; transId: string }
+  | { ok: true; status: "approved"; transId: string; message: string }
   | { ok: false; status: "declined" | "error" | "held"; transId: string | null; code: string; message: string };
+
+function interpretTransaction(res: (ApiResponse & { transactionResponse?: TransactionResponse }) | Failure): ChargeResult {
+  if (isFailure(res)) return { ok: false, status: "error", transId: null, code: res.code, message: res.message };
+  const tr = res.transactionResponse;
+  const transId = tr?.transId && tr.transId !== "0" ? tr.transId : null;
+  if (tr?.responseCode === "1" && transId) {
+    return {
+      ok: true,
+      status: "approved",
+      transId,
+      message: tr.messages?.[0]?.description ?? "This transaction has been approved.",
+    };
+  }
+  const err = tr?.errors?.[0];
+  const top = firstMessage(res);
+  const status = tr?.responseCode === "2" ? "declined" : tr?.responseCode === "4" ? "held" : "error";
+  return {
+    ok: false,
+    status,
+    transId,
+    code: err?.errorCode ?? top.code,
+    message: err?.errorText ?? tr?.messages?.[0]?.description ?? top.text,
+  };
+}
 
 type TransactionResponse = {
   responseCode?: string;
@@ -273,20 +312,38 @@ export async function chargeProfile(input: {
       order: { invoiceNumber: input.invoiceNumber.slice(0, 20), description: input.description.slice(0, 255) },
     },
   });
-  if (isFailure(res)) return { ok: false, status: "error", transId: null, code: res.code, message: res.message };
-  const tr = res.transactionResponse;
-  const transId = tr?.transId && tr.transId !== "0" ? tr.transId : null;
-  if (tr?.responseCode === "1" && transId) return { ok: true, status: "approved", transId };
-  const err = tr?.errors?.[0];
-  const top = firstMessage(res);
-  const status = tr?.responseCode === "2" ? "declined" : tr?.responseCode === "4" ? "held" : "error";
-  return {
-    ok: false,
-    status,
-    transId,
-    code: err?.errorCode ?? top.code,
-    message: err?.errorText ?? tr?.messages?.[0]?.description ?? top.text,
-  };
+  return interpretTransaction(res);
+}
+
+/**
+ * One-off $1.00 auth-capture using an AcceptUI nonce. Does not create a customer profile
+ * or a subscription. Invoice number and description are fixed so the charge is obvious
+ * on the shared merchant account.
+ */
+export async function chargeTestPayment(input: { opaqueData: OpaqueData; invoiceNumber: string; billTo: BillTo }): Promise<ChargeResult> {
+  const invoiceNumber = input.invoiceNumber.toUpperCase();
+  if (!TEST_INVOICE_RE.test(invoiceNumber)) {
+    return {
+      ok: false,
+      status: "error",
+      transId: null,
+      code: "BAD_INVOICE_NUMBER",
+      message: "Test invoice numbers must look like FG-TEST- followed by 12 hex characters.",
+    };
+  }
+  const res = await call<ApiResponse & { transactionResponse?: TransactionResponse }>("createTransactionRequest", {
+    refId: invoiceNumber,
+    transactionRequest: {
+      transactionType: "authCaptureTransaction",
+      amount: cents(TEST_CHARGE_CENTS),
+      payment: { opaqueData: input.opaqueData },
+      order: { invoiceNumber, description: TEST_CHARGE_DESCRIPTION },
+      billTo: billToJson(input.billTo),
+      // Per transaction only. Does not change the shared merchant account's duplicate settings.
+      transactionSettings: { setting: { settingName: "duplicateWindow", settingValue: "0" } },
+    },
+  });
+  return interpretTransaction(res);
 }
 
 export async function getTransactionDetails(transId: string) {
@@ -300,6 +357,7 @@ export async function getTransactionDetails(transId: string) {
         submitTimeUTC?: string;
         authAmount?: number;
         settleAmount?: number;
+        order?: { invoiceNumber?: string; description?: string };
         subscription?: { id: number | string; payNum?: number };
         profile?: { customerProfileId?: string; customerPaymentProfileId?: string };
       };
@@ -307,6 +365,81 @@ export async function getTransactionDetails(transId: string) {
   >("getTransactionDetailsRequest", { transId });
   if (isFailure(res) || apiFailure(res)) return null;
   return res.transaction ?? null;
+}
+
+const VOIDABLE_TEST_STATUS = new Set([
+  "capturedPendingSettlement",
+  "authorizedPendingCapture",
+  "FDSPendingReview",
+  "FDSAuthorizedPendingReview",
+  "approvedReview",
+  "underReview",
+]);
+
+export type TestVoidResult =
+  | { ok: true; transId: string; message: string }
+  | { ok: false; code: string; message: string; transactionStatus: string | null };
+
+/**
+ * Voids one unsettled FairGround test charge. Refuses when Authorize.net reports a different
+ * invoice, description, or amount, so a shared-account transaction cannot be voided from this path.
+ */
+export async function voidTestTransaction(input: { transId: string; invoiceNumber: string }): Promise<TestVoidResult> {
+  const invoiceNumber = input.invoiceNumber.toUpperCase();
+  if (!TEST_INVOICE_RE.test(invoiceNumber)) {
+    return { ok: false, code: "NOT_A_TEST", message: "Only a FairGround test charge can be voided here.", transactionStatus: null };
+  }
+  if (!/^\d{1,20}$/.test(input.transId)) {
+    return { ok: false, code: "BAD_TRANS_ID", message: "Invalid transaction id.", transactionStatus: null };
+  }
+
+  const tx = await getTransactionDetails(input.transId);
+  if (!tx || String(tx.transId) !== input.transId) {
+    return { ok: false, code: "NOT_FOUND", message: "Authorize.net did not return this transaction. It was not voided.", transactionStatus: null };
+  }
+  const txInvoice = tx.order?.invoiceNumber?.toUpperCase() ?? "";
+  if (txInvoice && txInvoice !== invoiceNumber) {
+    logForeign("test void", { transId: input.transId });
+    return { ok: false, code: "NOT_OURS", message: "This transaction does not match the test invoice. It was not voided.", transactionStatus: tx.transactionStatus ?? null };
+  }
+  const txDescription = tx.order?.description ?? "";
+  if (txDescription && txDescription !== TEST_CHARGE_DESCRIPTION) {
+    logForeign("test void", { transId: input.transId });
+    return { ok: false, code: "NOT_OURS", message: "This transaction is not a FairGround test charge. It was not voided.", transactionStatus: tx.transactionStatus ?? null };
+  }
+  const rawAmount = tx.authAmount ?? tx.settleAmount;
+  const amountCents = rawAmount == null ? null : Math.round(Number(rawAmount) * 100);
+  if (amountCents == null) {
+    return { ok: false, code: "NO_AMOUNT", message: "Authorize.net did not return the amount, so the charge was not voided.", transactionStatus: tx.transactionStatus ?? null };
+  }
+  if (amountCents !== TEST_CHARGE_CENTS) {
+    logForeign("test void amount", { transId: input.transId, amountCents });
+    return { ok: false, code: "BAD_AMOUNT", message: "This transaction is not a $1.00 test charge. It was not voided.", transactionStatus: tx.transactionStatus ?? null };
+  }
+
+  const status = tx.transactionStatus ?? "";
+  if (status === "voided") return { ok: true, transId: input.transId, message: "This charge is already voided." };
+  if (status === "settledSuccessfully" || status === "refundSettledSuccessfully" || status === "refundPendingSettlement") {
+    return { ok: false, code: "SETTLED", message: "This charge has settled and can no longer be voided.", transactionStatus: status };
+  }
+  if (status && !VOIDABLE_TEST_STATUS.has(status)) {
+    return { ok: false, code: "NOT_VOIDABLE", message: "This charge can no longer be voided.", transactionStatus: status };
+  }
+
+  const res = await call<ApiResponse & { transactionResponse?: TransactionResponse }>("createTransactionRequest", {
+    refId: invoiceNumber,
+    transactionRequest: { transactionType: "voidTransaction", refTransId: input.transId },
+  });
+  const parsed = interpretTransaction(res);
+  if (parsed.ok) return { ok: true, transId: parsed.transId, message: parsed.message };
+  const lower = parsed.message.toLowerCase();
+  if (lower.includes("already voided") || lower.includes("already been voided")) {
+    return { ok: true, transId: input.transId, message: "This charge is already voided." };
+  }
+  if (lower.includes("settled")) {
+    return { ok: false, code: "SETTLED", message: "This charge has settled and can no longer be voided.", transactionStatus: "settledSuccessfully" };
+  }
+  return { ok: false, code: parsed.code, message: parsed.message, transactionStatus: status || null };
 }
 
 // ---------------------------------------------------------------------------

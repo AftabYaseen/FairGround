@@ -41,6 +41,7 @@ export function HostedCardForm({
   apiLoginId,
   clientKey,
   env,
+  keepOpen = false,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   submitLabel: string;
@@ -48,6 +49,8 @@ export function HostedCardForm({
   apiLoginId: string;
   clientKey: string;
   env: "sandbox" | "production";
+  /** When true, a successful charge leaves the form on screen so another charge can be run. */
+  keepOpen?: boolean;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const [pending, startTransition] = useTransition();
@@ -119,10 +122,11 @@ export function HostedCardForm({
     hostedButtonRef.current.click();
   }
 
-  if (state.ok) return <Alert tone="success">{state.message}</Alert>;
+  if (state.ok && !keepOpen) return <Alert tone="success">{state.message}</Alert>;
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-5" noValidate>
+      {state.ok && keepOpen ? <Alert tone="success">{state.message}</Alert> : null}
       {state.error || clientError ? <Alert tone="danger">{clientError ?? state.error}</Alert> : null}
 
       <fieldset className="space-y-4">

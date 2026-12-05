@@ -35,7 +35,17 @@ export default async function AdminBillingPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Billing" description={`Authorize.net ${authnetEnv()}. Recurring plans run on ARB; setup fees and extra requests are one-off charges.`} />
+      <PageHeader
+        title="Billing"
+        description={
+          <>
+            Authorize.net {authnetEnv()}. Recurring plans run on ARB; setup fees and extra requests are one-off charges.{" "}
+            <Link href="/admin/payment-test" className="link">
+              Run a $1.00 test charge
+            </Link>
+          </>
+        }
+      />
       {!isAuthnetConfigured() ? <Alert tone="warning" title="Authorize.net keys are not set">Billing pages show a notice and the billing cron is skipped.</Alert> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
