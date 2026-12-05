@@ -387,6 +387,62 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_tests: {
+        Row: {
+          admin_id: string
+          amount_cents: number
+          authnet_transaction_id: string | null
+          created_at: string
+          description: string
+          id: string
+          invoice_number: string
+          response_code: string | null
+          response_message: string
+          status: string
+          transaction_status: string | null
+          updated_at: string
+          voided_at: string | null
+        }
+        Insert: {
+          admin_id: string
+          amount_cents?: number
+          authnet_transaction_id?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          invoice_number: string
+          response_code?: string | null
+          response_message: string
+          status: string
+          transaction_status?: string | null
+          updated_at?: string
+          voided_at?: string | null
+        }
+        Update: {
+          admin_id?: string
+          amount_cents?: number
+          authnet_transaction_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          invoice_number?: string
+          response_code?: string | null
+          response_message?: string
+          status?: string
+          transaction_status?: string | null
+          updated_at?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_tests_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
