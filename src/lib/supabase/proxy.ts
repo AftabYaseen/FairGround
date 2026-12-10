@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
-import { LINK_LOCK_COOKIE } from "@/lib/link-lock";
+import { LINK_LOCK_COOKIE, linkLockToSet } from "@/lib/link-lock";
 import { homeForRole, type Role } from "@/lib/roles";
 
 const GUARDS: { prefix: string; roles: Role[] }[] = [
@@ -51,14 +51,17 @@ export async function updateSession(request: NextRequest) {
 
   // Contractor link lock: arriving through /p/[slug] (not from the directory) locks the visit to that provider.
   const linkMatch = pathname.match(/^\/p\/([a-z0-9-]+)\/?$/);
-  if (linkMatch && searchParams.get("from") !== "browse") {
-    response.cookies.set(LINK_LOCK_COOKIE, linkMatch[1], {
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: request.nextUrl.protocol === "https:",
-      maxAge: 60 * 60 * 24 * 30,
-    });
+  if (linkMatch) {
+    const nextLock = linkLockToSet(request.cookies.get(LINK_LOCK_COOKIE)?.value, linkMatch[1], searchParams.get("from") === "browse");
+    if (nextLock) {
+      response.cookies.set(LINK_LOCK_COOKIE, nextLock, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
   }
 
   const guard = matchGuard(pathname);

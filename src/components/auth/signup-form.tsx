@@ -83,6 +83,10 @@ export function SignupForm({ defaultRole }: { defaultRole?: "provider" | "client
             I agree to the{" "}
             <Link href="/terms" className="link" target="_blank">
               terms
+            </Link>
+            , the{" "}
+            <Link href="/privacy" className="link" target="_blank">
+              privacy policy
             </Link>{" "}
             and the{" "}
             <Link href="/fairness-policy" className="link" target="_blank">

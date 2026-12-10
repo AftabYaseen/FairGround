@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import type { Tables } from "@/types/database";
+import { resolveSupportEmail } from "@/lib/support-contact";
 import { createClient } from "@/lib/supabase/server";
 
 export type AppSettings = Tables<"app_settings">;
@@ -46,6 +47,12 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
     console.error("[settings] failed to load app_settings:", err);
     return DEFAULT_SETTINGS;
   }
+});
+
+/** Env var wins. The admin setting is used only when NEXT_PUBLIC_SUPPORT_EMAIL is empty. */
+export const getSupportEmail = cache(async (): Promise<string | null> => {
+  const settings = await getSettings();
+  return resolveSupportEmail(settings.support_email);
 });
 
 /** Prices for the plan a provider would sign up on today. */

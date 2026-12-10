@@ -17,8 +17,8 @@ export function PhoneVerifyForm({ phone, next, devBypass }: { phone: string; nex
     <div className="space-y-6">
       {devBypass ? (
         <Alert tone="warning" title="Development mode">
-          Twilio keys are not set and ALLOW_UNVERIFIED_PHONE is on, so no text message is sent. Any 6 digits will verify
-          the number.
+          Twilio is not configured on this machine, so no text message is sent. Any 6 digits will verify the number. This
+          only happens in local development.
         </Alert>
       ) : null}
 

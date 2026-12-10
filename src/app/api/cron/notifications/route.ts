@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { cronUnauthorized } from "@/lib/cron-auth";
 import { notifyRequestExpired, sendHireFollowup } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -7,15 +8,13 @@ export const dynamic = "force-dynamic";
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Daily email job (Vercel Cron, see vercel.json). Vercel sends `Authorization: Bearer $CRON_SECRET`.
+ * Daily email job (Vercel Cron, see vercel.json). Requires `Authorization: Bearer ${CRON_SECRET}`.
  *  - expiry notices for requests the hourly pg_cron job expired
  *  - "Did you hire them?" follow-up to clients 5 days after a request closed
  */
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const denied = cronUnauthorized(request);
+  if (denied) return denied;
 
   let admin;
   try {

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { SupportEmail } from "@/components/support-email";
 import { Container } from "@/components/ui/misc";
 import { LINK_LOCK_COOKIE } from "@/lib/link-lock";
+import { getSupportEmail } from "@/lib/settings";
 import { Logo } from "./logo";
 
 export async function SiteFooter() {
-  const cookieStore = await cookies();
+  const [cookieStore, supportEmail] = await Promise.all([cookies(), getSupportEmail()]);
   const linkLocked = Boolean(cookieStore.get(LINK_LOCK_COOKIE)?.value);
 
   const columns: { title: string; links: { href: string; label: string }[] }[] = [
@@ -43,6 +45,10 @@ export async function SiteFooter() {
           <Logo inverse />
           <p className="max-w-xs text-sm text-plaster/80">
             One request. One provider. No bidding wars, no shared leads, no surprise fees.
+          </p>
+          <p className="text-sm text-plaster/80">
+            Help:{" "}
+            <SupportEmail email={supportEmail} className="break-all text-plaster underline hover:text-white" />
           </p>
         </div>
         {columns.map((col) => (
