@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:report-token": "node --experimental-strip-types --test scripts/report-token.test.mts"
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.3.0",

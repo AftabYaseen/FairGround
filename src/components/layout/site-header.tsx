@@ -8,6 +8,7 @@ import { getSession } from "@/lib/auth";
 import { LINK_LOCK_COOKIE } from "@/lib/link-lock";
 import { homeForRole } from "@/lib/roles";
 import { Logo } from "./logo";
+import { ReportIssueLink } from "./report-issue-link";
 
 type NavItem = { href: string; label: string };
 
@@ -54,6 +55,7 @@ export async function SiteHeader() {
               <LinkButton href={dashboardHref} variant="primary" size="sm">
                 {dashboardLabel}
               </LinkButton>
+              <ReportIssueLink variant="header" />
               <form action={signOut}>
                 <button type="submit" className="rounded-[6px] px-3 py-2 text-sm font-medium text-plaster hover:bg-charcoal-2">
                   Log out
@@ -93,6 +95,7 @@ export async function SiteHeader() {
                   <Link href={dashboardHref} className="rounded-[6px] px-3 py-2.5 font-semibold text-safety hover:bg-charcoal-2">
                     {dashboardLabel}
                   </Link>
+                  <ReportIssueLink variant="menu" />
                   <form action={signOut}>
                     <button type="submit" className="w-full rounded-[6px] px-3 py-2.5 text-left text-plaster hover:bg-charcoal-2">
                       Log out
