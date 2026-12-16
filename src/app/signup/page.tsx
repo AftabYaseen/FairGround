@@ -30,6 +30,11 @@ export default async function SignupPage(props: PageProps<"/signup">) {
       }
     >
       <SignupForm defaultRole={defaultRole} />
+      <p className="mt-4 text-center text-sm">
+        <Link href="/contact" className="link">
+          Having Trouble Creating An Account?
+        </Link>
+      </p>
     </AuthShell>
   );
 }
