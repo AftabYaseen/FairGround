@@ -92,7 +92,7 @@ export function AdminSettingsForm({ s }: { s: Tables<"app_settings"> }) {
           htmlFor="support_email"
           optional
           error={fe.support_email}
-          hint="Shown on the Contact page. Leave empty to hide it."
+          hint="Used on the site when NEXT_PUBLIC_SUPPORT_EMAIL is not set. Emails use the environment variable. Leave empty to show the placeholder."
           className="sm:max-w-md"
         >
           <Input id="support_email" name="support_email" type="email" autoComplete="off" defaultValue={s.support_email ?? ""} />

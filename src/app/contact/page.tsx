@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
+import { SupportEmail } from "@/components/support-email";
 import { pageMetadata } from "@/lib/seo";
-import { getSettings } from "@/lib/settings";
+import { getSupportEmail } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact",
@@ -11,20 +12,13 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function ContactPage() {
-  // Support email is set by an admin in app_settings. The line is hidden while it is empty.
-  const { support_email: supportEmail } = await getSettings();
+  const supportEmail = await getSupportEmail();
   return (
     <ProsePage title="Contact" intro="We are here to help providers and clients get a fair deal.">
       <p>FairGround is a resource from OPAL Quality Systems Management.</p>
-      {supportEmail ? (
-        <p>
-          Email us at{" "}
-          <a href={`mailto:${supportEmail}`} className="link break-all">
-            {supportEmail}
-          </a>
-          .
-        </p>
-      ) : null}
+      <p>
+        Email us at <SupportEmail email={supportEmail} />.
+      </p>
       <p>
         Looking for answers? Try the <Link href="/faq" className="link">FAQ</Link> or the{" "}
         <Link href="/fairness-policy" className="link">fairness policy</Link>.
