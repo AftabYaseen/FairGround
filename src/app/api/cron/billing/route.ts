@@ -1,22 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthnetConfigured } from "@/lib/authnet";
 import { pauseLapsedCancellations, reconcileSubscriptions, runMonthEndOverage, runPriceLock } from "@/lib/billing";
+import { cronUnauthorized } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Daily billing job (Vercel Cron, see vercel.json). Protected by CRON_SECRET.
+ * Daily billing job (Vercel Cron, see vercel.json). Requires `Authorization: Bearer ${CRON_SECRET}`.
  *  1. Reconcile ARB subscriptions and payments with Authorize.net (catches missed webhooks).
  *  2. Days 1 to 7 of the month: bill last month's extra requests (idempotent, one invoice per month).
  *  3. Founding price lock: 60-day notices and scheduled price changes.
  *  4. Pause canceled providers once their paid period ends.
  */
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const denied = cronUnauthorized(request);
+  if (denied) return denied;
   if (!isAuthnetConfigured()) {
     console.warn("[cron/billing] skipped: Authorize.net keys are not set");
     return NextResponse.json({ skipped: "authnet not configured" });

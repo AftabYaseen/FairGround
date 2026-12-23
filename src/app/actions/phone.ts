@@ -77,14 +77,14 @@ export async function sendPhoneCode(_prev: FormState, formData: FormData): Promi
   }
 
   if (phoneBypassAllowed()) {
-    console.warn("[phone] ALLOW_UNVERIFIED_PHONE=true and Twilio is not configured: SMS skipped (dev only).");
+    console.warn("[phone] ALLOW_UNVERIFIED_PHONE=true and Twilio is not configured: SMS skipped.");
     return { ok: true, message: "Development mode: no SMS was sent. Enter any 6 digits to continue.", values: { phone } };
   }
 
   const result = await startPhoneVerification(phone);
   if (!result.ok) {
     if (result.reason === "not_configured") {
-      console.error("[phone] Twilio is not configured and the dev bypass is off.");
+      console.error("[phone] Twilio is not configured and the bypass is off.");
       return { error: "Phone verification is not available right now. Please try again later." };
     }
     if (result.reason === "not_us") {

@@ -6,7 +6,7 @@ import { isUsPhone } from "@/lib/format";
  * Twilio Verify, authenticated with an API key (not the account Auth Token):
  *   twilio(TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, { accountSid: TWILIO_ACCOUNT_SID })
  * If any key is missing, callers get { ok: false, reason: "not_configured" } and decide
- * whether the dev bypass (ALLOW_UNVERIFIED_PHONE=true) applies.
+ * whether the bypass (ALLOW_UNVERIFIED_PHONE=true) applies.
  *
  * The FairGround Verify service only sends to US numbers. Callers should check
  * isUsPhone() first; Twilio's geo-permission errors also map to "not_us".
@@ -45,6 +45,12 @@ export function isTwilioConfigured(): boolean {
   return config() !== null;
 }
 
+/**
+ * Skips SMS when ALLOW_UNVERIFIED_PHONE=true and Twilio is not configured.
+ * Honored on Vercel when that env var is explicitly enabled, so client sign-up
+ * can continue while Twilio setup is paused. The bypass stops applying once
+ * Twilio keys are present, even if the flag is still set.
+ */
 export function phoneBypassAllowed(): boolean {
   return process.env.ALLOW_UNVERIFIED_PHONE === "true" && !isTwilioConfigured();
 }

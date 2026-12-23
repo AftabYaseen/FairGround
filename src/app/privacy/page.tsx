@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
+import { SupportEmail } from "@/components/support-email";
 import { LEGAL_ENTITY } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
+import { getSupportEmails } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "Privacy policy",
@@ -10,12 +12,13 @@ export const metadata: Metadata = pageMetadata({
   path: "/privacy",
 });
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const supportEmails = await getSupportEmails();
   return (
     <ProsePage
       title="Privacy policy"
       draft
-      intro="This policy is a working draft. It will be reviewed by a lawyer before FairGround's general launch and may change."
+      intro="Draft for legal review by OPAL Quality Systems Management. This is not a final legal document and may change before it is relied on."
     >
       <h2>Who we are</h2>
       <p>
@@ -121,7 +124,8 @@ export default function PrivacyPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions about privacy? See <Link href="/contact" className="link">contact</Link>.
+        Questions about privacy? Email <SupportEmail emails={supportEmails} /> or see{" "}
+        <Link href="/contact" className="link">contact</Link>.
       </p>
     </ProsePage>
   );

@@ -32,7 +32,7 @@ const signUpSchema = z.object({
       return e164;
     }),
   password: z.string().min(8, "Use at least 8 characters.").max(72, "Use 72 characters or fewer."),
-  terms: z.literal("on", { message: "You need to accept the terms and fairness policy." }),
+  terms: z.literal("on", { message: "You need to accept the terms, privacy policy and fairness policy." }),
   device_fingerprint: z.string().trim().max(128).optional().default(""),
 });
 

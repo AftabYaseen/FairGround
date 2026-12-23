@@ -1,6 +1,7 @@
 import "server-only";
 
 import { siteUrl } from "@/lib/env";
+import { SUPPORT_EMAIL_PLACEHOLDER, supportEmailsFromEnv } from "@/lib/support-contact";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type EmailTemplate =
@@ -18,6 +19,17 @@ export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 }
 
+function supportFooter(): string {
+  const emails = supportEmailsFromEnv();
+  if (emails.length === 0) return escapeHtml(SUPPORT_EMAIL_PLACEHOLDER);
+  return emails
+    .map((email) => {
+      const safe = escapeHtml(email);
+      return `<a href="mailto:${safe}" style="color:#3C5A73">${safe}</a>`;
+    })
+    .join(", ");
+}
+
 /** Simple, accessible email layout in the FairGround palette. `bodyHtml` must already be escaped. */
 export function layout(heading: string, bodyHtml: string, cta?: { href: string; label: string }): string {
   const button = cta
@@ -32,7 +44,7 @@ export function layout(heading: string, bodyHtml: string, cta?: { href: string; 
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25">${escapeHtml(heading)}</h1>
 ${bodyHtml}${button}
 </td></tr>
-<tr><td style="padding:16px 24px;border-top:1px solid #D6D0C2;font-size:12px;color:#5E646B">A FairGround resource from OPAL Quality Systems Management. You are receiving this because you have a FairGround account.</td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #D6D0C2;font-size:12px;color:#5E646B">A FairGround resource from OPAL Quality Systems Management. You are receiving this because you have a FairGround account. Questions? ${supportFooter()}.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

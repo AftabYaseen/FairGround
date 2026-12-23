@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
+import { SupportEmail } from "@/components/support-email";
 import { money } from "@/lib/format";
 import { LEGAL_ENTITY } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
-import { getSettings } from "@/lib/settings";
+import { getSettings, getSupportEmails } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "Terms of service",
@@ -13,12 +14,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function TermsPage() {
-  const s = await getSettings();
+  const [s, supportEmails] = await Promise.all([getSettings(), getSupportEmails()]);
   return (
     <ProsePage
       title="Terms of service"
       draft
-      intro="These terms are a working draft. They will be reviewed by a lawyer before FairGround's general launch and may change."
+      intro="Draft for legal review by OPAL Quality Systems Management. This is not a final legal document and may change before it is relied on."
     >
       <h2>1. About these terms</h2>
       <p>
@@ -42,6 +43,7 @@ export default async function TermsPage() {
         <li>Clients also verify a US mobile number by text message before sending a request. Each phone number can belong to one client account.</li>
         <li>Providers give a business phone number. Several provider accounts may share one office line.</li>
         <li>You are responsible for keeping your password safe and for activity on your account. Tell us straight away if you think it has been misused.</li>
+        <li>Accounts and request records are stored with Supabase. Client phone numbers are verified by text message. Provider card payments are handled by Authorize.net, as described below.</li>
         <li>You may not create extra accounts to get around a limit, a lock or a suspension.</li>
       </ul>
 
@@ -85,8 +87,9 @@ export default async function TermsPage() {
           changes.
         </li>
         <li>
-          Payments are processed by Authorize.net. You authorise us to charge the card on file for your monthly plan, the setup fee and any
-          extra requests you opted in to. FairGround never charges for a request without your consent.
+          Payments are processed by Authorize.net. Card numbers are entered in Authorize.net&apos;s secure form and are never sent to or stored
+          on FairGround&apos;s servers. You authorise us to charge the card on file for your monthly plan, the setup fee and any extra requests
+          you opted in to. FairGround never charges for a request without your consent.
         </li>
         <li>If a payment fails, new requests are paused until your billing is up to date. Your profile stays listed.</li>
         <li>You can cancel at any time from your billing page. You keep receiving requests until the end of the period you have paid for.</li>
@@ -152,7 +155,8 @@ export default async function TermsPage() {
 
       <h2>16. Contact</h2>
       <p>
-        Questions about these terms? See <Link href="/contact" className="link">contact</Link>.
+        Questions about these terms? Email <SupportEmail emails={supportEmails} /> or see{" "}
+        <Link href="/contact" className="link">contact</Link>.
       </p>
     </ProsePage>
   );
