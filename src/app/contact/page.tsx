@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProsePage } from "@/components/marketing/prose-page";
 import { SupportEmail } from "@/components/support-email";
 import { pageMetadata } from "@/lib/seo";
-import { getSupportEmail } from "@/lib/settings";
+import { getSupportEmails } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact",
@@ -12,12 +12,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function ContactPage() {
-  const supportEmail = await getSupportEmail();
+  const supportEmails = await getSupportEmails();
   return (
     <ProsePage title="Contact" intro="We are here to help providers and clients get a fair deal.">
       <p>FairGround is a resource from OPAL Quality Systems Management.</p>
       <p>
-        Email us at <SupportEmail email={supportEmail} />.
+        Email us at <SupportEmail emails={supportEmails} />.
       </p>
       <p>
         Looking for answers? Try the <Link href="/faq" className="link">FAQ</Link> or the{" "}

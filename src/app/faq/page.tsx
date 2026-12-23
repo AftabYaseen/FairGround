@@ -5,7 +5,7 @@ import { SupportEmail } from "@/components/support-email";
 import { betaTimeline, LIMITED_SPOTS } from "@/lib/beta-timeline";
 import { money } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
-import { getSettings, getSupportEmail } from "@/lib/settings";
+import { getSettings, getSupportEmails } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "FAQ",
@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function FaqPage() {
-  const [s, supportEmail] = await Promise.all([getSettings(), getSupportEmail()]);
+  const [s, supportEmails] = await Promise.all([getSettings(), getSupportEmails()]);
   const timeline = betaTimeline(s);
   const faqs: { q: string; a: React.ReactNode; text?: string }[] = [
     {
@@ -107,7 +107,7 @@ export default async function FaqPage() {
         ))}
       </div>
       <p>
-        Still need help? Email <SupportEmail email={supportEmail} /> or see the{" "}
+        Still need help? Email <SupportEmail emails={supportEmails} /> or see the{" "}
         <Link href="/contact" className="link">contact page</Link>.
       </p>
     </ProsePage>

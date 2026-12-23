@@ -1,7 +1,7 @@
 import "server-only";
 
 import { siteUrl } from "@/lib/env";
-import { SUPPORT_EMAIL_PLACEHOLDER, supportEmailFromEnv } from "@/lib/support-contact";
+import { SUPPORT_EMAIL_PLACEHOLDER, supportEmailsFromEnv } from "@/lib/support-contact";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type EmailTemplate =
@@ -20,10 +20,14 @@ export function escapeHtml(s: string): string {
 }
 
 function supportFooter(): string {
-  const email = supportEmailFromEnv();
-  if (!email) return escapeHtml(SUPPORT_EMAIL_PLACEHOLDER);
-  const safe = escapeHtml(email);
-  return `<a href="mailto:${safe}" style="color:#3C5A73">${safe}</a>`;
+  const emails = supportEmailsFromEnv();
+  if (emails.length === 0) return escapeHtml(SUPPORT_EMAIL_PLACEHOLDER);
+  return emails
+    .map((email) => {
+      const safe = escapeHtml(email);
+      return `<a href="mailto:${safe}" style="color:#3C5A73">${safe}</a>`;
+    })
+    .join(", ");
 }
 
 /** Simple, accessible email layout in the FairGround palette. `bodyHtml` must already be escaped. */

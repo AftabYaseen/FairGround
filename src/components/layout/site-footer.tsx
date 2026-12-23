@@ -3,11 +3,11 @@ import { cookies } from "next/headers";
 import { SupportEmail } from "@/components/support-email";
 import { Container } from "@/components/ui/misc";
 import { LINK_LOCK_COOKIE } from "@/lib/link-lock";
-import { getSupportEmail } from "@/lib/settings";
+import { getSupportEmails } from "@/lib/settings";
 import { Logo } from "./logo";
 
 export async function SiteFooter() {
-  const [cookieStore, supportEmail] = await Promise.all([cookies(), getSupportEmail()]);
+  const [cookieStore, supportEmails] = await Promise.all([cookies(), getSupportEmails()]);
   const linkLocked = Boolean(cookieStore.get(LINK_LOCK_COOKIE)?.value);
 
   const columns: { title: string; links: { href: string; label: string }[] }[] = [
@@ -48,7 +48,7 @@ export async function SiteFooter() {
           </p>
           <p className="text-sm text-plaster/80">
             Help:{" "}
-            <SupportEmail email={supportEmail} className="break-all text-plaster underline hover:text-white" />
+            <SupportEmail emails={supportEmails} className="break-all text-plaster underline hover:text-white" />
           </p>
         </div>
         {columns.map((col) => (

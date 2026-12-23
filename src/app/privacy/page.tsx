@@ -4,7 +4,7 @@ import { ProsePage } from "@/components/marketing/prose-page";
 import { SupportEmail } from "@/components/support-email";
 import { LEGAL_ENTITY } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
-import { getSupportEmail } from "@/lib/settings";
+import { getSupportEmails } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "Privacy policy",
@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function PrivacyPage() {
-  const supportEmail = await getSupportEmail();
+  const supportEmails = await getSupportEmails();
   return (
     <ProsePage
       title="Privacy policy"
@@ -124,7 +124,7 @@ export default async function PrivacyPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions about privacy? Email <SupportEmail email={supportEmail} /> or see{" "}
+        Questions about privacy? Email <SupportEmail emails={supportEmails} /> or see{" "}
         <Link href="/contact" className="link">contact</Link>.
       </p>
     </ProsePage>

@@ -5,7 +5,7 @@ import { SupportEmail } from "@/components/support-email";
 import { money } from "@/lib/format";
 import { LEGAL_ENTITY } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
-import { getSettings, getSupportEmail } from "@/lib/settings";
+import { getSettings, getSupportEmails } from "@/lib/settings";
 
 export const metadata: Metadata = pageMetadata({
   title: "Terms of service",
@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function TermsPage() {
-  const [s, supportEmail] = await Promise.all([getSettings(), getSupportEmail()]);
+  const [s, supportEmails] = await Promise.all([getSettings(), getSupportEmails()]);
   return (
     <ProsePage
       title="Terms of service"
@@ -155,7 +155,7 @@ export default async function TermsPage() {
 
       <h2>16. Contact</h2>
       <p>
-        Questions about these terms? Email <SupportEmail email={supportEmail} /> or see{" "}
+        Questions about these terms? Email <SupportEmail emails={supportEmails} /> or see{" "}
         <Link href="/contact" className="link">contact</Link>.
       </p>
     </ProsePage>

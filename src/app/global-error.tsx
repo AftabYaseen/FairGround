@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { SUPPORT_EMAIL_PLACEHOLDER, supportEmailFromEnv } from "@/lib/support-contact";
+import { SUPPORT_EMAIL_PLACEHOLDER, supportEmailsFromEnv } from "@/lib/support-contact";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
-  const email = supportEmailFromEnv();
+  const emails = supportEmailsFromEnv();
 
   return (
     <html lang="en">
@@ -17,10 +17,16 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <h1 style={{ fontSize: 32, letterSpacing: "-0.02em" }}>Something went wrong</h1>
           <p style={{ color: "#5E646B", lineHeight: 1.6 }}>
             Please try again. If it keeps happening, contact us
-            {email ? (
+            {emails.length > 0 ? (
               <>
                 {" "}
-                at <a href={`mailto:${email}`}>{email}</a>
+                at{" "}
+                {emails.map((email, index) => (
+                  <span key={email.toLowerCase()}>
+                    {index > 0 ? (index === emails.length - 1 ? " and " : ", ") : null}
+                    <a href={`mailto:${email}`}>{email}</a>
+                  </span>
+                ))}
               </>
             ) : (
               <> ({SUPPORT_EMAIL_PLACEHOLDER})</>
